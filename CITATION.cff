@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper it reconstructs."
+title: "dual-axis-solar-tracker: Python reconstruction of an open-loop dual-axis polar solar tracker"
+type: software
+authors:
+  - family-names: Jamali
+    given-names: Ali
+repository-code: "https://github.com/alifarzadjamali/dual-axis-solar-tracker"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Experimental evaluation of the open-loop control method for a dual-axis solar tracker"
+  authors:
+    - family-names: Gitifar
+      given-names: S.
+    - family-names: Mirjalili
+      given-names: A. S.
+    - family-names: Jamali
+      given-names: A.
+    - family-names: Pirvalizadeh
+      given-names: S.
+    - family-names: Fakhari
+      given-names: V.
+  journal: "Modares Mechanical Engineering"
+  volume: 23
+  issue: 2
+  start: 127
+  end: 138
+  year: 2023
+  doi: "10.52547/mme.23.2.127"
