@@ -1,0 +1,344 @@
+{
+  "meta": {
+    "run_date": "2026-12-21",
+    "package_version": "0.1.0",
+    "python": "3.13.13",
+    "numpy": "2.5.5",
+    "site": {
+      "latitude": 35.8,
+      "longitude": 51.4,
+      "utc_offset": 3.5
+    },
+    "run_config": {
+      "start_hour": 9.0,
+      "end_hour": 15.5,
+      "period_s": 60.0,
+      "mode": "simplified",
+      "cl_gravity_torque": 45.0,
+      "de_gravity_torque": 0.0
+    }
+  },
+  "period_s": 300.0,
+  "rows": [
+    {
+      "date": "2023-01-01",
+      "net_gain_pct": 8.03,
+      "max_error_deg": 8.882,
+      "motor_wh": 0.891
+    },
+    {
+      "date": "2023-01-08",
+      "net_gain_pct": 8.16,
+      "max_error_deg": 8.337,
+      "motor_wh": 0.887
+    },
+    {
+      "date": "2023-01-15",
+      "net_gain_pct": 8.35,
+      "max_error_deg": 7.68,
+      "motor_wh": 0.881
+    },
+    {
+      "date": "2023-01-22",
+      "net_gain_pct": 8.6,
+      "max_error_deg": 7.127,
+      "motor_wh": 0.873
+    },
+    {
+      "date": "2023-01-29",
+      "net_gain_pct": 8.89,
+      "max_error_deg": 6.548,
+      "motor_wh": 0.863
+    },
+    {
+      "date": "2023-02-05",
+      "net_gain_pct": 9.19,
+      "max_error_deg": 5.842,
+      "motor_wh": 0.852
+    },
+    {
+      "date": "2023-02-12",
+      "net_gain_pct": 9.49,
+      "max_error_deg": 5.004,
+      "motor_wh": 0.84
+    },
+    {
+      "date": "2023-02-19",
+      "net_gain_pct": 9.77,
+      "max_error_deg": 4.102,
+      "motor_wh": 0.827
+    },
+    {
+      "date": "2023-02-26",
+      "net_gain_pct": 10.03,
+      "max_error_deg": 3.137,
+      "motor_wh": 0.813
+    },
+    {
+      "date": "2023-03-05",
+      "net_gain_pct": 10.24,
+      "max_error_deg": 2.171,
+      "motor_wh": 0.798
+    },
+    {
+      "date": "2023-03-12",
+      "net_gain_pct": 10.4,
+      "max_error_deg": 1.202,
+      "motor_wh": 0.784
+    },
+    {
+      "date": "2023-03-19",
+      "net_gain_pct": 10.51,
+      "max_error_deg": 0.261,
+      "motor_wh": 0.768
+    },
+    {
+      "date": "2023-03-26",
+      "net_gain_pct": 10.57,
+      "max_error_deg": 0.801,
+      "motor_wh": 0.753
+    },
+    {
+      "date": "2023-04-02",
+      "net_gain_pct": 10.44,
+      "max_error_deg": 1.814,
+      "motor_wh": 0.738
+    },
+    {
+      "date": "2023-04-09",
+      "net_gain_pct": 10.39,
+      "max_error_deg": 2.846,
+      "motor_wh": 0.724
+    },
+    {
+      "date": "2023-04-16",
+      "net_gain_pct": 10.29,
+      "max_error_deg": 3.865,
+      "motor_wh": 0.71
+    },
+    {
+      "date": "2023-04-23",
+      "net_gain_pct": 10.15,
+      "max_error_deg": 4.882,
+      "motor_wh": 0.697
+    },
+    {
+      "date": "2023-04-30",
+      "net_gain_pct": 9.97,
+      "max_error_deg": 5.836,
+      "motor_wh": 0.685
+    },
+    {
+      "date": "2023-05-07",
+      "net_gain_pct": 9.77,
+      "max_error_deg": 6.721,
+      "motor_wh": 0.673
+    },
+    {
+      "date": "2023-05-14",
+      "net_gain_pct": 9.56,
+      "max_error_deg": 7.505,
+      "motor_wh": 0.663
+    },
+    {
+      "date": "2023-05-21",
+      "net_gain_pct": 9.35,
+      "max_error_deg": 8.163,
+      "motor_wh": 0.655
+    },
+    {
+      "date": "2023-05-28",
+      "net_gain_pct": 9.16,
+      "max_error_deg": 8.674,
+      "motor_wh": 0.648
+    },
+    {
+      "date": "2023-06-04",
+      "net_gain_pct": 9.0,
+      "max_error_deg": 9.023,
+      "motor_wh": 0.642
+    },
+    {
+      "date": "2023-06-11",
+      "net_gain_pct": 8.88,
+      "max_error_deg": 9.205,
+      "motor_wh": 0.638
+    },
+    {
+      "date": "2023-06-18",
+      "net_gain_pct": 8.81,
+      "max_error_deg": 9.226,
+      "motor_wh": 0.637
+    },
+    {
+      "date": "2023-06-25",
+      "net_gain_pct": 8.79,
+      "max_error_deg": 9.105,
+      "motor_wh": 0.637
+    },
+    {
+      "date": "2023-07-02",
+      "net_gain_pct": 8.84,
+      "max_error_deg": 8.84,
+      "motor_wh": 0.639
+    },
+    {
+      "date": "2023-07-09",
+      "net_gain_pct": 8.93,
+      "max_error_deg": 8.464,
+      "motor_wh": 0.642
+    },
+    {
+      "date": "2023-07-16",
+      "net_gain_pct": 9.07,
+      "max_error_deg": 7.986,
+      "motor_wh": 0.648
+    },
+    {
+      "date": "2023-07-23",
+      "net_gain_pct": 9.25,
+      "max_error_deg": 7.419,
+      "motor_wh": 0.655
+    },
+    {
+      "date": "2023-07-30",
+      "net_gain_pct": 9.45,
+      "max_error_deg": 6.8,
+      "motor_wh": 0.663
+    },
+    {
+      "date": "2023-08-06",
+      "net_gain_pct": 9.66,
+      "max_error_deg": 6.113,
+      "motor_wh": 0.673
+    },
+    {
+      "date": "2023-08-13",
+      "net_gain_pct": 9.88,
+      "max_error_deg": 5.372,
+      "motor_wh": 0.685
+    },
+    {
+      "date": "2023-08-20",
+      "net_gain_pct": 10.09,
+      "max_error_deg": 4.579,
+      "motor_wh": 0.697
+    },
+    {
+      "date": "2023-08-27",
+      "net_gain_pct": 10.27,
+      "max_error_deg": 3.733,
+      "motor_wh": 0.71
+    },
+    {
+      "date": "2023-09-03",
+      "net_gain_pct": 10.43,
+      "max_error_deg": 2.825,
+      "motor_wh": 0.723
+    },
+    {
+      "date": "2023-09-10",
+      "net_gain_pct": 10.55,
+      "max_error_deg": 1.874,
+      "motor_wh": 0.738
+    },
+    {
+      "date": "2023-09-17",
+      "net_gain_pct": 10.63,
+      "max_error_deg": 0.854,
+      "motor_wh": 0.753
+    },
+    {
+      "date": "2023-09-24",
+      "net_gain_pct": 10.65,
+      "max_error_deg": 0.232,
+      "motor_wh": 0.768
+    },
+    {
+      "date": "2023-10-01",
+      "net_gain_pct": 10.74,
+      "max_error_deg": 1.348,
+      "motor_wh": 0.783
+    },
+    {
+      "date": "2023-10-08",
+      "net_gain_pct": 10.64,
+      "max_error_deg": 2.514,
+      "motor_wh": 0.797
+    },
+    {
+      "date": "2023-10-15",
+      "net_gain_pct": 10.48,
+      "max_error_deg": 3.684,
+      "motor_wh": 0.812
+    },
+    {
+      "date": "2023-10-22",
+      "net_gain_pct": 10.25,
+      "max_error_deg": 4.836,
+      "motor_wh": 0.826
+    },
+    {
+      "date": "2023-10-29",
+      "net_gain_pct": 9.96,
+      "max_error_deg": 5.951,
+      "motor_wh": 0.839
+    },
+    {
+      "date": "2023-11-05",
+      "net_gain_pct": 9.64,
+      "max_error_deg": 6.975,
+      "motor_wh": 0.851
+    },
+    {
+      "date": "2023-11-12",
+      "net_gain_pct": 9.3,
+      "max_error_deg": 7.881,
+      "motor_wh": 0.862
+    },
+    {
+      "date": "2023-11-19",
+      "net_gain_pct": 8.95,
+      "max_error_deg": 8.615,
+      "motor_wh": 0.872
+    },
+    {
+      "date": "2023-11-26",
+      "net_gain_pct": 8.64,
+      "max_error_deg": 9.168,
+      "motor_wh": 0.88
+    },
+    {
+      "date": "2023-12-03",
+      "net_gain_pct": 8.36,
+      "max_error_deg": 9.531,
+      "motor_wh": 0.886
+    },
+    {
+      "date": "2023-12-10",
+      "net_gain_pct": 8.16,
+      "max_error_deg": 9.678,
+      "motor_wh": 0.89
+    },
+    {
+      "date": "2023-12-17",
+      "net_gain_pct": 8.03,
+      "max_error_deg": 9.622,
+      "motor_wh": 0.893
+    },
+    {
+      "date": "2023-12-24",
+      "net_gain_pct": 7.98,
+      "max_error_deg": 9.387,
+      "motor_wh": 0.893
+    },
+    {
+      "date": "2023-12-31",
+      "net_gain_pct": 8.02,
+      "max_error_deg": 8.974,
+      "motor_wh": 0.892
+    }
+  ],
+  "net_gain_pct_min": 7.98,
+  "net_gain_pct_max": 10.74
+}

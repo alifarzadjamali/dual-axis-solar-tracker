@@ -1,0 +1,311 @@
+{
+  "meta": {
+    "run_date": "2026-12-21",
+    "package_version": "0.1.0",
+    "python": "3.13.13",
+    "numpy": "2.5.5",
+    "site": {
+      "latitude": 35.8,
+      "longitude": 51.4,
+      "utc_offset": 3.5
+    },
+    "run_config": {
+      "start_hour": 9.0,
+      "end_hour": 15.5,
+      "period_s": 60.0,
+      "mode": "simplified",
+      "cl_gravity_torque": 45.0,
+      "de_gravity_torque": 0.0
+    }
+  },
+  "mechanics": {
+    "drive_sizing": {
+      "alpha": 0.007,
+      "inertia_torque": 0.0209,
+      "weight_moment": 44.9791,
+      "supported_weight_n": 102.2251,
+      "drive_torque": 45.0,
+      "peak_power_w": 0.3142,
+      "input_torque_eq4": 0.54,
+      "input_torque_from_45nm": 1.8,
+      "axis_speed_deg_s": 0.42,
+      "motor_torque_margin": 4.1667
+    },
+    "shaft": {
+      "torsion_only_min_diameter_mm_eq4_torque": 10.43,
+      "torsion_only_min_diameter_mm_45nm": 15.58,
+      "implied_bending_nm_for_12mm": 13.44,
+      "capacity_ratio_15mm_vs_12mm": 1.953,
+      "yield_strength_mpa_assumed": 210.0
+    },
+    "worm_example_lead3deg_mu005": {
+      "forward_efficiency": 0.495,
+      "backdrive_efficiency": -0.015,
+      "self_locking": true
+    },
+    "gearmotor_fit": {
+      "k_nm_per_a": 16.318,
+      "resistance_ohm": 7.519,
+      "friction_torque_nm": 8.159,
+      "stall_torque_nm": 21.14
+    }
+  },
+  "pi_step_response": {
+    "CL_0.25deg": {
+      "reached": true,
+      "duration_s": 0.34,
+      "final_error_deg": -0.0177,
+      "overshoot_deg": 0.0,
+      "energy_j": 2.3
+    },
+    "CL_5.0deg": {
+      "reached": true,
+      "duration_s": 7.34,
+      "final_error_deg": -0.008,
+      "overshoot_deg": 0.0,
+      "energy_j": 49.96
+    },
+    "DE_0.25deg": {
+      "reached": true,
+      "duration_s": 0.34,
+      "final_error_deg": -0.0177,
+      "overshoot_deg": 0.0,
+      "energy_j": 2.3
+    },
+    "DE_5.0deg": {
+      "reached": true,
+      "duration_s": 7.34,
+      "final_error_deg": -0.0079,
+      "overshoot_deg": 0.0,
+      "energy_j": 49.96
+    }
+  },
+  "paper_eqs_vs_noaa": {
+    "march_equinox": {
+      "day_of_year": 80,
+      "max_altitude_diff_deg": 0.5937,
+      "max_azimuth_diff_deg": 0.5513,
+      "declination_diff_deg": 0.6467
+    },
+    "june_solstice": {
+      "day_of_year": 172,
+      "max_altitude_diff_deg": 0.0614,
+      "max_azimuth_diff_deg": 0.1367,
+      "declination_diff_deg": 0.062
+    },
+    "september_equinox": {
+      "day_of_year": 266,
+      "max_altitude_diff_deg": 1.002,
+      "max_azimuth_diff_deg": 0.8886,
+      "declination_diff_deg": 1.0491
+    },
+    "december_solstice": {
+      "day_of_year": 355,
+      "max_altitude_diff_deg": 0.0637,
+      "max_azimuth_diff_deg": 0.0423,
+      "declination_diff_deg": 0.0645
+    }
+  },
+  "daily": {
+    "march_equinox": {
+      "simplified_eq13": {
+        "date": "2023-03-21",
+        "fixed_wh": 331.24,
+        "tracker_generated_wh": 366.89,
+        "ideal_tracker_wh": 366.89,
+        "motor_wh": 0.765,
+        "tracker_net_wh": 366.12,
+        "gross_gain_pct": 10.76,
+        "net_gain_pct": 10.53,
+        "fixed_peak_w": 58.11,
+        "tracker_peak_w": 58.11,
+        "tracker_min_w": 52.09,
+        "solar_noon_clock": "12:11:39",
+        "noon_altitude_deg": 54.388,
+        "samples": 391,
+        "moves": 394,
+        "pointing_error_mean_deg": 0.0369,
+        "pointing_error_max_deg": 0.111,
+        "motor_energy_j": 2754.6,
+        "cl_energy_j": 2052.1,
+        "de_energy_j": 702.5,
+        "homing_and_return_energy_j": 840.4,
+        "longest_move_s": 72.51
+      },
+      "exact_eq12_every_ts": {
+        "date": "2023-03-21",
+        "fixed_wh": 331.24,
+        "tracker_generated_wh": 366.89,
+        "ideal_tracker_wh": 366.89,
+        "motor_wh": 0.765,
+        "tracker_net_wh": 366.12,
+        "gross_gain_pct": 10.76,
+        "net_gain_pct": 10.53,
+        "fixed_peak_w": 58.11,
+        "tracker_peak_w": 58.11,
+        "tracker_min_w": 52.09,
+        "solar_noon_clock": "12:11:39",
+        "noon_altitude_deg": 54.388,
+        "samples": 391,
+        "moves": 405,
+        "pointing_error_mean_deg": 0.0212,
+        "pointing_error_max_deg": 0.037,
+        "motor_energy_j": 2755.3,
+        "cl_energy_j": 2052.2,
+        "de_energy_j": 703.1,
+        "homing_and_return_energy_j": 839.0,
+        "longest_move_s": 72.51
+      }
+    },
+    "june_solstice": {
+      "simplified_eq13": {
+        "date": "2023-06-21",
+        "fixed_wh": 331.39,
+        "tracker_generated_wh": 361.17,
+        "ideal_tracker_wh": 361.54,
+        "motor_wh": 0.638,
+        "tracker_net_wh": 360.53,
+        "gross_gain_pct": 8.99,
+        "net_gain_pct": 8.79,
+        "fixed_peak_w": 56.56,
+        "tracker_peak_w": 56.56,
+        "tracker_min_w": 52.55,
+        "solar_noon_clock": "12:06:07",
+        "noon_altitude_deg": 77.638,
+        "samples": 391,
+        "moves": 394,
+        "pointing_error_mean_deg": 3.345,
+        "pointing_error_max_deg": 9.1996,
+        "motor_energy_j": 2295.3,
+        "cl_energy_j": 2051.5,
+        "de_energy_j": 243.8,
+        "homing_and_return_energy_j": 624.6,
+        "longest_move_s": 74.49
+      },
+      "exact_eq12_every_ts": {
+        "date": "2023-06-21",
+        "fixed_wh": 331.39,
+        "tracker_generated_wh": 361.54,
+        "ideal_tracker_wh": 361.54,
+        "motor_wh": 0.576,
+        "tracker_net_wh": 360.97,
+        "gross_gain_pct": 9.1,
+        "net_gain_pct": 8.92,
+        "fixed_peak_w": 56.56,
+        "tracker_peak_w": 56.56,
+        "tracker_min_w": 52.96,
+        "solar_noon_clock": "12:06:07",
+        "noon_altitude_deg": 77.638,
+        "samples": 391,
+        "moves": 735,
+        "pointing_error_mean_deg": 0.0228,
+        "pointing_error_max_deg": 0.0383,
+        "motor_energy_j": 2072.4,
+        "cl_energy_j": 1824.6,
+        "de_energy_j": 247.8,
+        "homing_and_return_energy_j": 460.7,
+        "longest_move_s": 66.42
+      }
+    },
+    "september_equinox": {
+      "simplified_eq13": {
+        "date": "2023-09-23",
+        "fixed_wh": 318.56,
+        "tracker_generated_wh": 353.25,
+        "ideal_tracker_wh": 353.25,
+        "motor_wh": 0.766,
+        "tracker_net_wh": 352.48,
+        "gross_gain_pct": 10.89,
+        "net_gain_pct": 10.65,
+        "fixed_peak_w": 56.14,
+        "tracker_peak_w": 56.14,
+        "tracker_min_w": 48.53,
+        "solar_noon_clock": "11:56:56",
+        "noon_altitude_deg": 54.19,
+        "samples": 391,
+        "moves": 394,
+        "pointing_error_mean_deg": 0.0368,
+        "pointing_error_max_deg": 0.0753,
+        "motor_energy_j": 2759.3,
+        "cl_energy_j": 2053.0,
+        "de_energy_j": 706.4,
+        "homing_and_return_energy_j": 878.7,
+        "longest_move_s": 77.86
+      },
+      "exact_eq12_every_ts": {
+        "date": "2023-09-23",
+        "fixed_wh": 318.56,
+        "tracker_generated_wh": 353.25,
+        "ideal_tracker_wh": 353.25,
+        "motor_wh": 0.767,
+        "tracker_net_wh": 352.48,
+        "gross_gain_pct": 10.89,
+        "net_gain_pct": 10.65,
+        "fixed_peak_w": 56.14,
+        "tracker_peak_w": 56.14,
+        "tracker_min_w": 48.53,
+        "solar_noon_clock": "11:56:56",
+        "noon_altitude_deg": 54.19,
+        "samples": 391,
+        "moves": 402,
+        "pointing_error_mean_deg": 0.0234,
+        "pointing_error_max_deg": 0.0368,
+        "motor_energy_j": 2761.6,
+        "cl_energy_j": 2053.0,
+        "de_energy_j": 708.7,
+        "homing_and_return_energy_j": 879.7,
+        "longest_move_s": 77.86
+      }
+    },
+    "december_solstice": {
+      "simplified_eq13": {
+        "date": "2023-12-21",
+        "fixed_wh": 292.64,
+        "tracker_generated_wh": 316.9,
+        "ideal_tracker_wh": 317.59,
+        "motor_wh": 0.894,
+        "tracker_net_wh": 316.01,
+        "gross_gain_pct": 8.29,
+        "net_gain_pct": 7.99,
+        "fixed_peak_w": 52.74,
+        "tracker_peak_w": 52.74,
+        "tracker_min_w": 36.39,
+        "solar_noon_clock": "12:02:16",
+        "noon_altitude_deg": 30.764,
+        "samples": 391,
+        "moves": 394,
+        "pointing_error_mean_deg": 3.3754,
+        "pointing_error_max_deg": 9.5032,
+        "motor_energy_j": 3219.7,
+        "cl_energy_j": 2051.1,
+        "de_energy_j": 1168.6,
+        "homing_and_return_energy_j": 1096.3,
+        "longest_move_s": 86.57
+      },
+      "exact_eq12_every_ts": {
+        "date": "2023-12-21",
+        "fixed_wh": 292.64,
+        "tracker_generated_wh": 317.59,
+        "ideal_tracker_wh": 317.59,
+        "motor_wh": 0.942,
+        "tracker_net_wh": 316.65,
+        "gross_gain_pct": 8.53,
+        "net_gain_pct": 8.21,
+        "fixed_peak_w": 52.74,
+        "tracker_peak_w": 52.74,
+        "tracker_min_w": 36.8,
+        "solar_noon_clock": "12:02:16",
+        "noon_altitude_deg": 30.764,
+        "samples": 391,
+        "moves": 734,
+        "pointing_error_mean_deg": 0.0236,
+        "pointing_error_max_deg": 0.0358,
+        "motor_energy_j": 3390.0,
+        "cl_energy_j": 1823.9,
+        "de_energy_j": 1566.1,
+        "homing_and_return_energy_j": 1155.4,
+        "longest_move_s": 103.62
+      }
+    }
+  }
+}

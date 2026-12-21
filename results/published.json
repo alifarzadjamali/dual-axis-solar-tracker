@@ -1,0 +1,31 @@
+{
+  "table2_j": {
+    "fixed_generated_j": 253577.16,
+    "tracker_generated_j": 383436.72,
+    "tracker_motor_j": 12000.0,
+    "tracker_net_j": 371436.72
+  },
+  "text_values": {
+    "fixed_wh": 75.0,
+    "tracker_wh": 115.0,
+    "motor_wh": 3.0,
+    "tracker_net_wh": 110.0,
+    "stated_net_gain_pct": 48.83,
+    "stated_net_gain_rounded_pct": 49.0
+  },
+  "recomputed": {
+    "fixed_wh": 70.438,
+    "tracker_generated_wh": 106.51,
+    "motor_wh": 3.333,
+    "tracker_net_wh": 103.177,
+    "net_gain_pct_from_table2": 46.479,
+    "gross_gain_pct_from_table2": 51.211,
+    "net_gain_pct_from_text_wh": 46.667,
+    "stated_net_gain_pct": 48.83,
+    "motor_share_of_generated_pct": 3.13,
+    "motor_mean_power_w": 0.513,
+    "fixed_mean_power_w": 10.837,
+    "tracker_mean_power_w": 16.386
+  },
+  "table2_net_equals_generated_minus_motor": true
+}
