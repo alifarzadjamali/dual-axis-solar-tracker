@@ -34,3 +34,11 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "solar_tracker.simulation.SiteConfig",
+    "solar_tracker.simulation.RunConfig",
+    "solar_tracker.pv.SkyModel",
+    "solar_tracker.pv.PanelSpec",
+]
