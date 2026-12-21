@@ -1,0 +1,237 @@
+/*
+ * Open-loop dual-axis polar solar tracker, Arduino Mega 2560.
+ *
+ * Reconstruction of the control flowchart (Fig. 3) and block diagram (Fig. 4) of
+ * Gitifar et al., Modares Mechanical Engineering 23(2):127-138, 2023,
+ * doi:10.52547/mme.23.2.127. This is not the original laboratory code. Pin
+ * assignments, encoder resolution, home switches and the tracking period are
+ * assumptions; the gains, gear ratio, site and sequence follow the paper.
+ *
+ * Hardware (Table 1): Arduino Mega 2560, DS1307 RTC (I2C), L298N dual H-bridge,
+ * two 13.5 V DC gearmotors with incremental encoders, two 1:50 worm gearboxes.
+ *
+ * Sequence:
+ *   1. Home CL and DE to the reference position (home switch, encoder zeroed).
+ *   2. Wait for T1. Set DE once to 90 - noon altitude (eq. 13b).
+ *   3. Every Ts, read the RTC and move CL to the hour angle (eq. 13a).
+ *   4. After T2, return both axes to the reference and wait for the next day.
+ * A move ends when the encoder reads the target; the motor is then switched off
+ * and the self-locking worm gearbox holds the panel without power.
+ */
+
+#include <Wire.h>
+#include <RTClib.h>
+#include <math.h>
+
+// ---------------------------------------------------------------- site and timing
+const float LATITUDE = 35.8;     // deg N, Tehran (paper)
+const float LONGITUDE = 51.4;    // deg E, Tehran (paper)
+const float UTC_OFFSET = 3.5;    // h, RTC keeps local standard time
+const float T1_HOUR = 9.0;       // start of tracking, local clock
+const float T2_HOUR = 15.5;      // end of tracking, local clock
+const unsigned long TS_MS = 60000UL;  // tracking period Ts
+
+// ---------------------------------------------------------------- drive
+const float GEAR_RATIO = 50.0;          // worm gearbox 1:50
+const float COUNTS_PER_REV = 360.0;     // encoder counts per gearmotor output rev
+const float SUPPLY_V = 13.5;            // motor supply
+const long TOLERANCE_COUNTS = 1;        // move ends within one count
+const unsigned long CONTROL_DT_MS = 10; // PI loop period
+const unsigned long MOVE_TIMEOUT_MS = 900000UL;
+
+struct Axis {
+  const char *name;
+  uint8_t pwmPin, in1Pin, in2Pin, encA, encB, homePin;
+  float kp, ki;
+  volatile long count;
+  float integral;
+};
+
+// PI gains from the paper: CL Kp = 10, Ki = 1; DE Kp = 10, Ki = 2.
+// Error in degrees at the encoder shaft, output in volts.
+Axis CL = {"CL", 5, 22, 23, 2, 4, 30, 10.0, 1.0, 0, 0.0};
+Axis DE = {"DE", 6, 24, 25, 3, 26, 31, 10.0, 2.0, 0, 0.0};
+
+RTC_DS1307 rtc;
+
+// ---------------------------------------------------------------- encoders
+void clEncoderISR() { CL.count += (digitalRead(CL.encA) == digitalRead(CL.encB)) ? 1 : -1; }
+void deEncoderISR() { DE.count += (digitalRead(DE.encA) == digitalRead(DE.encB)) ? 1 : -1; }
+
+long readCount(Axis &ax) {
+  noInterrupts();
+  long c = ax.count;
+  interrupts();
+  return c;
+}
+
+float axisDeg(Axis &ax) { return readCount(ax) * 360.0 / COUNTS_PER_REV / GEAR_RATIO; }
+
+// ---------------------------------------------------------------- motor driver
+void drive(Axis &ax, float volts) {
+  volts = constrain(volts, -SUPPLY_V, SUPPLY_V);
+  int duty = (int)(fabs(volts) / SUPPLY_V * 255.0 + 0.5);
+  digitalWrite(ax.in1Pin, volts > 0 ? HIGH : LOW);
+  digitalWrite(ax.in2Pin, volts < 0 ? HIGH : LOW);
+  analogWrite(ax.pwmPin, duty);
+}
+
+void stopMotor(Axis &ax) {
+  analogWrite(ax.pwmPin, 0);
+  digitalWrite(ax.in1Pin, LOW);
+  digitalWrite(ax.in2Pin, LOW);
+}
+
+// ---------------------------------------------------------------- PI move
+bool moveTo(Axis &ax, float targetDeg) {
+  const float degPerCount = 360.0 / COUNTS_PER_REV;
+  long targetCounts = lround(targetDeg * GEAR_RATIO / degPerCount);
+  ax.integral = 0.0;
+  unsigned long start = millis();
+  unsigned long last = start;
+  while (millis() - start < MOVE_TIMEOUT_MS) {
+    long errCounts = targetCounts - readCount(ax);
+    if (labs(errCounts) <= TOLERANCE_COUNTS) {
+      stopMotor(ax);
+      return true;
+    }
+    unsigned long now = millis();
+    if (now - last < CONTROL_DT_MS) continue;
+    float dt = (now - last) / 1000.0;
+    last = now;
+    float err = errCounts * degPerCount;
+    float raw = ax.kp * err + ax.ki * (ax.integral + err * dt);
+    float out = constrain(raw, -SUPPLY_V, SUPPLY_V);
+    // Conditional integration (anti-windup).
+    if (!(out != raw && (err > 0) == (raw > 0))) ax.integral += err * dt;
+    drive(ax, out);
+  }
+  stopMotor(ax);
+  Serial.print(F("FAULT: move timeout on "));
+  Serial.println(ax.name);
+  return false;
+}
+
+// Drive toward the home switch, then zero the encoder (reference position).
+void home(Axis &ax) {
+  unsigned long start = millis();
+  while (digitalRead(ax.homePin) == HIGH && millis() - start < MOVE_TIMEOUT_MS) {
+    drive(ax, -0.5 * SUPPLY_V);
+  }
+  stopMotor(ax);
+  noInterrupts();
+  ax.count = 0;
+  interrupts();
+}
+
+// ---------------------------------------------------------------- sun (NOAA)
+// Returns declination (deg) and equation of time (min) for a UTC instant given
+// as days since J2000.0 (2000-01-01 12:00 UTC).
+void noaa(float daysJ2000, float &declDeg, float &eotMin) {
+  float t = daysJ2000 / 36525.0;
+  float l0 = fmod(280.46646 + t * (36000.76983 + t * 0.0003032), 360.0);
+  float m = 357.52911 + t * (35999.05029 - 0.0001537 * t);
+  float e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
+  float mr = radians(m);
+  float c = sin(mr) * (1.914602 - t * (0.004817 + 0.000014 * t)) + sin(2 * mr) * (0.019993 - 0.000101 * t) +
+            sin(3 * mr) * 0.000289;
+  float om = 125.04 - 1934.136 * t;
+  float appLong = l0 + c - 0.00569 - 0.00478 * sin(radians(om));
+  float meanObliq = 23.0 + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0;
+  float obliq = meanObliq + 0.00256 * cos(radians(om));
+  declDeg = degrees(asin(sin(radians(obliq)) * sin(radians(appLong))));
+  float y = tan(radians(obliq) / 2.0);
+  y *= y;
+  float l0r = radians(l0);
+  eotMin = 4.0 * degrees(y * sin(2 * l0r) - 2 * e * sin(mr) + 4 * e * y * sin(mr) * cos(2 * l0r) -
+                         0.5 * y * y * sin(4 * l0r) - 1.25 * e * e * sin(2 * mr));
+}
+
+float daysSinceJ2000(const DateTime &local) {
+  // RTClib unixtime is seconds since 1970 in the RTC's own time (local standard).
+  long utc = (long)local.unixtime() - (long)(UTC_OFFSET * 3600.0);
+  return (utc - 946728000L) / 86400.0;
+}
+
+float clockHours(const DateTime &t) { return t.hour() + t.minute() / 60.0 + t.second() / 3600.0; }
+
+// Hour angle (deg, positive before noon, eq. 6) at a local clock time.
+float hourAngle(const DateTime &local) {
+  float decl, eot;
+  noaa(daysSinceJ2000(local), decl, eot);
+  float solarMin = clockHours(local) * 60.0 + eot + 4.0 * LONGITUDE - 60.0 * UTC_OFFSET;
+  return 15.0 * (12.0 - solarMin / 60.0);
+}
+
+// Eq. 13b: DE = 90 - noon altitude = latitude - declination.
+float dailyDeclinationAxis(const DateTime &local) {
+  float decl, eot;
+  DateTime noon(local.year(), local.month(), local.day(), 12, 0, 0);
+  noaa(daysSinceJ2000(noon), decl, eot);
+  float noonAltitude = degrees(asin(sin(radians(decl)) * sin(radians(LATITUDE)) +
+                                    cos(radians(decl)) * cos(radians(LATITUDE))));
+  return 90.0 - noonAltitude;
+}
+
+// ---------------------------------------------------------------- main loop
+enum State { WAIT_START, TRACKING, RETURNED };
+State state = WAIT_START;
+unsigned long lastTrack = 0;
+uint8_t trackedDay = 0;
+
+void setupAxis(Axis &ax) {
+  pinMode(ax.pwmPin, OUTPUT);
+  pinMode(ax.in1Pin, OUTPUT);
+  pinMode(ax.in2Pin, OUTPUT);
+  pinMode(ax.encA, INPUT_PULLUP);
+  pinMode(ax.encB, INPUT_PULLUP);
+  pinMode(ax.homePin, INPUT_PULLUP);
+  stopMotor(ax);
+}
+
+void setup() {
+  Serial.begin(115200);
+  setupAxis(CL);
+  setupAxis(DE);
+  attachInterrupt(digitalPinToInterrupt(CL.encA), clEncoderISR, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(DE.encA), deEncoderISR, CHANGE);
+  Wire.begin();
+  if (!rtc.begin() || !rtc.isrunning()) {
+    Serial.println(F("FAULT: RTC not running"));
+    while (true) {}
+  }
+  home(CL);
+  home(DE);
+}
+
+void loop() {
+  DateTime now = rtc.now();
+  float h = clockHours(now);
+
+  switch (state) {
+    case WAIT_START:
+      if (h >= T1_HOUR && h < T2_HOUR && now.day() != trackedDay) {
+        moveTo(DE, dailyDeclinationAxis(now));  // once a day (eq. 13b)
+        moveTo(CL, -hourAngle(now));            // sign: eq. 11 frame
+        lastTrack = millis();
+        trackedDay = now.day();
+        state = TRACKING;
+      }
+      break;
+
+    case TRACKING:
+      if (h >= T2_HOUR) {
+        moveTo(CL, 0.0);
+        moveTo(DE, 0.0);
+        state = RETURNED;
+      } else if (millis() - lastTrack >= TS_MS) {
+        lastTrack += TS_MS;
+        moveTo(CL, -hourAngle(now));  // constant 15 deg/h (eq. 13a)
+      }
+      break;
+
+    case RETURNED:
+      if (now.day() != trackedDay) state = WAIT_START;
+      break;
+  }
+}
