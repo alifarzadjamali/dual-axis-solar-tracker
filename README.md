@@ -20,6 +20,13 @@ are not included.
 The paper is in Persian. [`docs/paper_summary.md`](docs/paper_summary.md) is an
 English summary with every table transcribed and page references.
 
+## What it shows
+
+- **Solar geometry and kinematics:** the paper's equations checked against the NOAA algorithm and pvlib, with exact and simplified axis laws.
+- **Mechanical design checks:** drive torque and power, shaft stress and worm self-locking, recomputed next to the published values.
+- **Control:** a PI loop with anti-windup and encoder quantisation on a gearmotor model, plus an Arduino sketch that CI compiles.
+- **Energy:** a clear-sky fixed-versus-tracker comparison, kept separate from the published measurements.
+
 ## What the tracker does
 
 Two axes, both able to turn 360°:
@@ -175,6 +182,13 @@ day; the paper does not say what the measurement included.
 
 The simulation is therefore not a check on the published result. It shows what
 the geometry and the drive alone predict.
+
+## Limitations
+
+- Clear-sky simulation only: no weather, shading, soiling or electrical load, so the model cannot reproduce the measured gain.
+- The motor, encoder and gain units are partly assumed (see the next table) and were not identified from the prototype.
+- The once-a-day declination law points up to about 9.7° off near the solstices.
+- The Arduino sketch is reconstructed from the published flowchart. It compiles but has not run on the original hardware.
 
 ## Assumptions not in the paper
 
