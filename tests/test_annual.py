@@ -13,6 +13,7 @@ from solar_tracker.annual import (
     step_time,
     year_conditions,
 )
+from solar_tracker.kinematics import panel_normal
 from solar_tracker.solar_position import (
     TEHRAN_LATITUDE,
     TEHRAN_LONGITUDE,
@@ -78,3 +79,30 @@ def test_standby_is_charged_day_and_night(year):
 def test_unknown_law_rejected():
     with pytest.raises(ValueError, match="law"):
         Strategy(law="closed-loop")
+
+
+def test_dead_band_trades_moves_for_a_bounded_error(year):
+    every_step = run_year(year, Strategy(law="exact"))
+    banded = run_year(year, Strategy(law="exact", dead_band_deg=2.0))
+    assert banded.moves < 0.8 * every_step.moves
+    assert banded.motor_kwh <= every_step.motor_kwh
+    assert banded.generated_kwh == pytest.approx(every_step.generated_kwh, rel=0.001)
+    tracking = year.altitude >= 5.0
+    normals = panel_normal(banded.cl, banded.de)[tracking]
+    error = np.degrees(np.arccos(np.clip(np.sum(normals * year.sun[tracking], axis=-1), -1.0, 1.0)))
+    # CL may be off by b, and DE by b / cos(target CL) while the panel sits at CL up to b nearer
+    # to zero. The largest CL target here is about 85 deg.
+    b, cl_max = np.radians(2.0), np.arcsin(np.abs(year.sun[tracking, 0]).max())
+    assert error.max() < 2.0 * np.hypot(1.0, np.cos(cl_max - b) / np.cos(cl_max)) + 0.05
+    assert np.percentile(error, 99) < 2.0 * np.sqrt(2.0)
+
+
+def test_dead_band_does_not_stop_parking(year):
+    res = run_year(year, Strategy(law="exact", dead_band_deg=2.0))
+    assert np.abs(res.cl[year.altitude < 5.0]).max() == 0.0
+    assert np.abs(res.de[year.altitude < 5.0]).max() == 0.0
+
+
+def test_negative_dead_band_rejected():
+    with pytest.raises(ValueError, match="dead_band"):
+        Strategy(dead_band_deg=-1.0)

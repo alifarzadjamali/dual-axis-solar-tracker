@@ -43,16 +43,20 @@ class Strategy:
     ``law``: "simplified" (eq. 13, DE once a day) or "exact" (eq. 12, both axes).
     ``window``: local clock hours to track in, or None to track whenever the sun is
     above ``min_altitude``. Outside it the panel waits horizontal (CL = DE = 0).
+    ``dead_band_deg``: while tracking, an axis moves only when it is off by this much.
     """
 
     law: str = "simplified"
     window: tuple[float, float] | None = None
     min_altitude: float = 5.0
+    dead_band_deg: float = 0.0
     electronics: Electronics = Electronics()
 
     def __post_init__(self) -> None:
         if self.law not in ("simplified", "exact"):
             raise ValueError(f"unknown law {self.law!r}")
+        if self.dead_band_deg < 0.0:
+            raise ValueError("dead_band_deg must not be negative")
 
 
 @dataclass(frozen=True)
@@ -156,18 +160,24 @@ def _targets(year: YearConditions, strategy: Strategy) -> tuple[np.ndarray, np.n
     return -year.hour_angle, np.repeat(year.latitude - decl, per_day)
 
 
-def _follow(cl_t: np.ndarray, de_t: np.ndarray, tracking: np.ndarray
+def _follow(cl_t: np.ndarray, de_t: np.ndarray, tracking: np.ndarray, dead_band: float = 0.0
             ) -> tuple[np.ndarray, np.ndarray, float, int]:
-    """Step both axes through the targets; parked steps go to the reference position."""
+    """Step both axes through the targets; parked steps go to the reference position.
+
+    Turning DE by e moves the panel normal by about e cos(CL), so the DE dead-band is
+    applied to that product, as in the Arduino sketch. Parking ignores the dead-band.
+    """
+    band = max(dead_band, ENCODER_COUNT_DEG)
     cl, de, energy, moves = 0.0, 0.0, 0.0, 0
     out = np.zeros((len(tracking), 2))
     for k, (c, d, on) in enumerate(zip(cl_t.tolist(), de_t.tolist(), tracking.tolist(), strict=True)):
         if not on:
             c = d = 0.0
-        if abs(d - de) >= ENCODER_COUNT_DEG:
+        limit = band if on else ENCODER_COUNT_DEG
+        if abs(d - de) * (math.cos(math.radians(c)) if on else 1.0) >= limit:
             energy += move_energy(de, d)
             de, moves = d, moves + 1
-        if abs(c - cl) >= ENCODER_COUNT_DEG:
+        if abs(c - cl) >= limit:
             energy += move_energy(cl, c, MAIN_AXIS_TORQUE)
             cl, moves = c, moves + 1
         out[k] = cl, de
@@ -176,7 +186,7 @@ def _follow(cl_t: np.ndarray, de_t: np.ndarray, tracking: np.ndarray
 
 def run_year(year: YearConditions, strategy: Strategy = Strategy()) -> YearResult:
     tracking = _tracking_mask(year, strategy)
-    cl, de, motor_j, moves = _follow(*_targets(year, strategy), tracking)
+    cl, de, motor_j, moves = _follow(*_targets(year, strategy), tracking, strategy.dead_band_deg)
     normals = panel_normal(cl, de)
     cos_error = np.clip(np.sum(normals * year.sun, axis=-1), -1.0, 1.0)
     beam = year.dni * tracking
