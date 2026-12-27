@@ -26,6 +26,8 @@ English summary with every table transcribed and page references.
 - **Mechanical design checks:** drive torque and power, shaft stress and worm self-locking, recomputed next to the published values.
 - **Control:** a PI loop with anti-windup and encoder quantisation on a gearmotor model, plus an Arduino sketch that CI compiles.
 - **Energy:** a clear-sky fixed-versus-tracker comparison, kept separate from the published measurements.
+- **Annual evaluation:** seven tracking strategies over a year of hourly weather, net of motor and electronics energy.
+- **Practical open-loop errors:** clock drift between time syncs, and calibration of a misaligned base from sun sightings.
 
 ## What the tracker does
 
@@ -56,21 +58,26 @@ encoder feedback.
 | `src/solar_tracker/controller.py` | discrete PI with anti-windup, encoder quantisation | pp. 133–134 |
 | `src/solar_tracker/simulation.py` | day sequence of the Fig. 3 flowchart: start, daily DE, CL every Ts, return | p. 133 |
 | `src/solar_tracker/pv.py`, `energy.py` | ZT-60 panel under clear sky, fixed vs tracker energy | pp. 134, 136 |
+| `src/solar_tracker/weather.py`, `data/` | hourly 2023 weather for Tehran (NASA POWER) and its resampling | extension |
+| `src/solar_tracker/annual.py`, `policies.py` | annual energy per strategy: dead-band, cloud and wind rules, standby | extension |
+| `src/solar_tracker/mounting.py`, `clock.py` | base misalignment and calibration; clock drift | extension |
 | `src/solar_tracker/reported.py` | Table 2 as published, with recomputed ratios | p. 134 |
 | `firmware/tracker/tracker.ino` | Arduino sketch reconstructing the flowchart (compiled in CI) | Fig. 3 |
-| `scripts/run_simulation.py` | writes `results/*.json` and `docs/figures/*.png` | |
+| `scripts/run_simulation.py` | writes the paper-law results and `docs/figures/*.png` | |
+| `scripts/run_annual.py` | writes `results/annual_strategies.json`; `--check` re-runs and compares | extension |
 
 ## Quick start
 
 ```bash
 uv sync
-uv run pytest                         # 91 tests
+uv run pytest                         # 140 tests
 uv run python scripts/run_simulation.py
+uv run python scripts/run_annual.py
 ```
 
-Every simulated number below comes from `results/simulation.json`,
-`results/annual_sweep.json` and `results/published.json`, written by the script
-above on 21 December 2026.
+The simulated numbers come from `results/simulation.json` and
+`results/annual_sweep.json` (run on 21 December 2026), and the annual strategy
+numbers from `results/annual_strategies.json` (27 December 2026).
 
 ## Published experimental results
 
@@ -183,12 +190,55 @@ day; the paper does not say what the measurement included.
 The simulation is therefore not a check on the published result. It shows what
 the geometry and the drive alone predict.
 
+## Tracking strategies over a year of weather
+
+This part extends the paper. One year at one-minute steps, with hourly irradiance,
+temperature and wind for Tehran in 2023 ([`data/`](data/README.md)). The baseline is
+the best fixed tilt for that year, 28°, which gives 114.22 kWh. Each row from the
+fourth adds one rule to the row above. Net energy is generation minus motors minus
+electronics standby, assumed to be 0.5 W all day and night.
+
+| Strategy | Generated (kWh) | Motors (kWh) | Standby (kWh) | Net (kWh) | Net gain | Moves per day |
+|---|---|---|---|---|---|---|
+| Paper law, 09:00–15:30 | 122.34 | 0.278 | 4.38 | 117.68 | 3.03% | 393 |
+| Paper law, whole day | 135.14 | 0.439 | 4.38 | 130.33 | 14.10% | 673 |
+| Exact angles (eq. 12), whole day | 135.88 | 0.548 | 4.38 | 130.96 | 14.66% | 1,197 |
+| + 1° dead-band | 135.88 | 0.542 | 4.38 | 130.95 | 14.65% | 168 |
+| + horizontal under heavy cloud | 135.91 | 0.540 | 4.38 | 130.99 | 14.69% | 165 |
+| + wind stow | 135.74 | 0.541 | 4.38 | 130.82 | 14.53% | 163 |
+| + controller sleeps at night (0.05 W) | 135.74 | 0.541 | 2.42 | 132.78 | 16.25% | 163 |
+
+- **Hours matter most.** Tracking whenever the sun is above 5° instead of
+  09:00–15:30 adds 12.65 kWh net, far more than any other change.
+- **Standby outweighs the motors.** The electronics use about eight times the motor
+  energy, so letting them sleep at night is the second largest gain.
+- **The dead-band saves wear, not energy.** It removes 86% of the motor starts at the
+  same net energy: the axes still travel the same angle.
+- **The cloud rule hardly matters here.** Only 1.4% of the daylight hours fall below
+  its threshold in this dry climate, and it adds 0.04 kWh. Other thresholds (0.2–0.6)
+  change the net energy by less than 0.3%.
+- **Wind stow is a safety rule** and costs 0.17 kWh.
+
+### Clock and mounting errors
+
+A clock that is one minute wrong moves the target by up to 0.25°. With a typical
+20 ppm crystal the clock drifts 631 s in a year, a 2.63° error at the equinox; a time
+sync every 69 days keeps it below 0.5°.
+
+A base that is 4° off in yaw and 1.5° and 2° off level gives errors up to 4.54°. Six sun
+sightings on one day, each with 0.3° of noise, are enough to correct it: the largest
+error on another day falls to 0.23° (median of 200 simulated calibrations, 95th
+percentile 0.43°).
+
 ## Limitations
 
-- Clear-sky simulation only: no weather, shading, soiling or electrical load, so the model cannot reproduce the measured gain.
+- The day simulation is clear-sky only, and neither simulation models shading, soiling or the electrical load, so the measured gain cannot be reproduced.
+- The annual weather is a satellite and reanalysis product with hourly means. It hides short cloud passages and gusts, so the cloud and wind rules are only tested on slow changes. It covers a single year.
+- The cloud rule is given the clear-sky irradiance from the weather file. A real controller would have to estimate it.
+- The cloud and wind rules, the calibration and the clock sync exist in the Python model only, not in the Arduino sketch.
 - The motor, encoder and gain units are partly assumed (see the next table) and were not identified from the prototype.
 - The once-a-day declination law points up to about 9.7° off near the solstices.
-- The Arduino sketch is reconstructed from the published flowchart. It compiles but has not run on the original hardware.
+- The Arduino sketch is reconstructed from the published flowchart. It compiles but has not run on the original hardware. Its optional exact mode (`EXACT_TRACKING`) is off by default.
 
 ## Assumptions not in the paper
 
@@ -200,6 +250,10 @@ the geometry and the drive alone predict.
 | Gravity load on CL | 45 N·m × sin(CL angle), no counterweight | worst case of eq. 1 |
 | Sky | Hottel clear-sky beam, Liu–Jordan diffuse, site altitude 1.2 km, albedo 0.2 | no weather data published |
 | Cell temperature | NOCT 45 °C, ambient 15 °C | ZT-60 NOCT not given |
+| Electronics standby | 0.5 W day and night; 0.05 W asleep | 0.5 W is the paper's 12 kJ over 6.5 h; the sleep value is assumed |
+| Cloud rule | on below 0.3 of clear-sky irradiance, off above 0.4, at least 30 min | engineering choice, not fitted |
+| Wind stow | on at 8 m/s, off at 6 m/s (hourly mean), at least 60 min | the prototype's wind limit is not published |
+| Clock crystal | 20 ppm | common rating; the DS1307 has no compensation |
 | Reference position | CL = 0, DE = 0 (panel horizontal) | not defined numerically |
 
 ## Sign convention
@@ -230,4 +284,5 @@ paper, not this repository, for the method and the experimental results
 ([`CITATION.cff`](CITATION.cff)).
 
 Code: MIT. The paper is CC BY-NC 4.0; all figures here are newly generated from
-the code, and the block diagram is redrawn after the paper's Fig. 4.
+the code, and the block diagram is redrawn after the paper's Fig. 4. Weather data:
+NASA POWER project ([`data/README.md`](data/README.md)).
