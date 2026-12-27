@@ -14,6 +14,7 @@
  *   1. Home CL and DE to the reference position (home switch, encoder zeroed).
  *   2. Wait for T1. Set DE once to 90 - noon altitude (eq. 13b).
  *   3. Every Ts, read the RTC and move CL to the hour angle (eq. 13a).
+ *      With EXACT_TRACKING, move CL and DE to the eq. 12 angles instead.
  *   4. After T2, return both axes to the reference and wait for the next day.
  * A move ends when the encoder reads the target; the motor is then switched off
  * and the self-locking worm gearbox holds the panel without power.
@@ -30,6 +31,11 @@ const float UTC_OFFSET = 3.5;    // h, RTC keeps local standard time
 const float T1_HOUR = 9.0;       // start of tracking, local clock
 const float T2_HOUR = 15.5;      // end of tracking, local clock
 const unsigned long TS_MS = 60000UL;  // tracking period Ts
+
+// false: the paper's law (eq. 13), DE once a day and CL at 15 deg/h.
+// true: both axes follow eq. 12, and an axis moves only when it is off by the dead-band.
+const bool EXACT_TRACKING = false;
+const float DEAD_BAND_DEG = 0.5;
 
 // ---------------------------------------------------------------- drive
 const float GEAR_RATIO = 50.0;          // worm gearbox 1:50
@@ -194,6 +200,30 @@ float dailyDeclinationAxis(const DateTime &local) {
   return 90.0 - noonAltitude;
 }
 
+// Eq. 12 from the sun vector: x west, y toward the equator, z up.
+void exactAngles(const DateTime &local, float &clDeg, float &deDeg) {
+  float decl, eot;
+  noaa(daysSinceJ2000(local), decl, eot);
+  float d = radians(decl), w = radians(hourAngle(local)), lat = radians(LATITUDE);
+  float x = -cos(d) * sin(w);
+  float y = cos(d) * cos(w) * sin(lat) - sin(d) * cos(lat);
+  float z = cos(d) * cos(w) * cos(lat) + sin(d) * sin(lat);
+  clDeg = degrees(asin(constrain(x, -1.0, 1.0)));
+  deDeg = degrees(atan2(y, z));
+}
+
+// One tracking step. Returns false if a move failed.
+bool track(const DateTime &local) {
+  if (!EXACT_TRACKING) return moveTo(CL, -hourAngle(local));  // constant 15 deg/h (eq. 13a)
+  float cl, de;
+  exactAngles(local, cl, de);
+  bool ok = true;
+  // Turning DE by e moves the panel normal by about e cos(CL).
+  if (fabs(de - axisDeg(DE)) * cos(radians(cl)) > DEAD_BAND_DEG) ok = moveTo(DE, de);
+  if (ok && fabs(cl - axisDeg(CL)) > DEAD_BAND_DEG) ok = moveTo(CL, cl);
+  return ok;
+}
+
 // ---------------------------------------------------------------- main loop
 // FAULT is latched: both motors stay off (the worms hold the panel) until a reset.
 enum State { WAIT_START, TRACKING, RETURNED, FAULT };
@@ -233,7 +263,7 @@ void loop() {
     case WAIT_START:
       if (h >= T1_HOUR && h < T2_HOUR && now.day() != trackedDay) {
         bool ok = moveTo(DE, dailyDeclinationAxis(now))  // once a day (eq. 13b)
-                  && moveTo(CL, -hourAngle(now));        // sign: eq. 11 frame
+                  && track(now);                         // CL sign: eq. 11 frame
         lastTrack = millis();
         trackedDay = now.day();
         state = ok ? TRACKING : FAULT;
@@ -245,7 +275,7 @@ void loop() {
         state = moveTo(CL, 0.0) && moveTo(DE, 0.0) ? RETURNED : FAULT;
       } else if (millis() - lastTrack >= TS_MS) {
         lastTrack += TS_MS;
-        if (!moveTo(CL, -hourAngle(now))) state = FAULT;  // constant 15 deg/h (eq. 13a)
+        if (!track(now)) state = FAULT;
       }
       break;
 
