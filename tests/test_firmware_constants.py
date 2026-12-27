@@ -42,3 +42,10 @@ def test_pi_gains_match_paper():
 
 def test_sketch_is_marked_as_reconstruction():
     assert "not the original laboratory code" in SKETCH
+
+
+def test_every_move_and_homing_result_is_checked():
+    """A failed move or homing must reach the FAULT state, so no call may drop its result."""
+    calls = re.findall(r"^[ \t]*(?:moveTo|home)\(.*\);", SKETCH, flags=re.M)
+    assert calls == []
+    assert SKETCH.count("FAULT;") >= 4

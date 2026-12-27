@@ -38,6 +38,8 @@ const float SUPPLY_V = 13.5;            // motor supply
 const long TOLERANCE_COUNTS = 1;        // move ends within one count
 const unsigned long CONTROL_DT_MS = 10; // PI loop period
 const unsigned long MOVE_TIMEOUT_MS = 900000UL;
+const float HOME_TRAVEL_DEG = 110.0;    // homing search range on each side of the start
+const float HOME_MS_PER_DEG = 10000.0;  // time allowed: slower than 0.1 deg/s means a stall
 
 struct Axis {
   const char *name;
@@ -112,16 +114,35 @@ bool moveTo(Axis &ax, float targetDeg) {
   return false;
 }
 
-// Drive toward the home switch, then zero the encoder (reference position).
-void home(Axis &ax) {
+// Drive one way until the home switch closes, the axis has turned travelDeg, or time runs out.
+bool seekHome(Axis &ax, float volts, float travelDeg) {
+  float startDeg = axisDeg(ax);
+  const unsigned long limitMs = (unsigned long)(travelDeg * HOME_MS_PER_DEG);
   unsigned long start = millis();
-  while (digitalRead(ax.homePin) == HIGH && millis() - start < MOVE_TIMEOUT_MS) {
-    drive(ax, -0.5 * SUPPLY_V);
+  bool found = digitalRead(ax.homePin) == LOW;
+  while (!found && fabs(axisDeg(ax) - startDeg) < travelDeg && millis() - start < limitMs) {
+    drive(ax, volts);
+    found = digitalRead(ax.homePin) == LOW;
   }
   stopMotor(ax);
+  return found;
+}
+
+// Find the home switch and zero the encoder (reference position). After a power cut
+// the axis can be on either side of the switch, so both directions are searched. The
+// encoder is zeroed only at the switch: a wrong zero would offset every later move.
+bool home(Axis &ax) {
+  bool found = seekHome(ax, -0.5 * SUPPLY_V, HOME_TRAVEL_DEG) ||
+               seekHome(ax, 0.5 * SUPPLY_V, 2.0 * HOME_TRAVEL_DEG);
+  if (!found) {
+    Serial.print(F("FAULT: home switch not found on "));
+    Serial.println(ax.name);
+    return false;
+  }
   noInterrupts();
   ax.count = 0;
   interrupts();
+  return true;
 }
 
 // ---------------------------------------------------------------- sun (NOAA)
@@ -174,7 +195,8 @@ float dailyDeclinationAxis(const DateTime &local) {
 }
 
 // ---------------------------------------------------------------- main loop
-enum State { WAIT_START, TRACKING, RETURNED };
+// FAULT is latched: both motors stay off (the worms hold the panel) until a reset.
+enum State { WAIT_START, TRACKING, RETURNED, FAULT };
 State state = WAIT_START;
 unsigned long lastTrack = 0;
 uint8_t trackedDay = 0;
@@ -200,8 +222,7 @@ void setup() {
     Serial.println(F("FAULT: RTC not running"));
     while (true) {}
   }
-  home(CL);
-  home(DE);
+  if (!home(CL) || !home(DE)) state = FAULT;
 }
 
 void loop() {
@@ -211,27 +232,30 @@ void loop() {
   switch (state) {
     case WAIT_START:
       if (h >= T1_HOUR && h < T2_HOUR && now.day() != trackedDay) {
-        moveTo(DE, dailyDeclinationAxis(now));  // once a day (eq. 13b)
-        moveTo(CL, -hourAngle(now));            // sign: eq. 11 frame
+        bool ok = moveTo(DE, dailyDeclinationAxis(now))  // once a day (eq. 13b)
+                  && moveTo(CL, -hourAngle(now));        // sign: eq. 11 frame
         lastTrack = millis();
         trackedDay = now.day();
-        state = TRACKING;
+        state = ok ? TRACKING : FAULT;
       }
       break;
 
     case TRACKING:
       if (h >= T2_HOUR) {
-        moveTo(CL, 0.0);
-        moveTo(DE, 0.0);
-        state = RETURNED;
+        state = moveTo(CL, 0.0) && moveTo(DE, 0.0) ? RETURNED : FAULT;
       } else if (millis() - lastTrack >= TS_MS) {
         lastTrack += TS_MS;
-        moveTo(CL, -hourAngle(now));  // constant 15 deg/h (eq. 13a)
+        if (!moveTo(CL, -hourAngle(now))) state = FAULT;  // constant 15 deg/h (eq. 13a)
       }
       break;
 
     case RETURNED:
       if (now.day() != trackedDay) state = WAIT_START;
+      break;
+
+    case FAULT:
+      stopMotor(CL);
+      stopMotor(DE);
       break;
   }
 }
