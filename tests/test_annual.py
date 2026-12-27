@@ -14,6 +14,7 @@ from solar_tracker.annual import (
     year_conditions,
 )
 from solar_tracker.kinematics import panel_normal
+from solar_tracker.policies import CloudRule
 from solar_tracker.solar_position import (
     TEHRAN_LATITUDE,
     TEHRAN_LONGITUDE,
@@ -106,3 +107,15 @@ def test_dead_band_does_not_stop_parking(year):
 def test_negative_dead_band_rejected():
     with pytest.raises(ValueError, match="dead_band"):
         Strategy(dead_band_deg=-1.0)
+
+
+def test_cloud_rule_lays_the_panel_flat_only_under_cloud(year):
+    plain = run_year(year, Strategy(law="exact"))
+    cloudy = run_year(year, Strategy(law="exact", cloud=CloudRule()))
+    changed = (cloudy.cl == 0.0) & (cloudy.de == 0.0) & (plain.de != 0.0)
+    assert changed.any()
+    assert np.nanmax(year.clear_sky_index[changed]) < 1.0
+    # Overcast steps gain from facing the whole sky.
+    dark = changed & (year.clear_sky_index < 0.3)
+    gain = year.power(panel_normal(cloudy.cl, cloudy.de)) - year.power(panel_normal(plain.cl, plain.de))
+    assert gain[dark].mean() > 0.0

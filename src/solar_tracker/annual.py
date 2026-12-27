@@ -19,6 +19,7 @@ import numpy as np
 from .kinematics import axis_angles_exact, panel_normal
 from .mechanics import MAIN_AXIS_TORQUE
 from .motor import move_energy
+from .policies import CloudRule
 from .pv import PanelSpec, panel_power, plane_of_array
 from .simulation import SiteConfig
 from .solar_position import noaa_core
@@ -43,6 +44,7 @@ class Strategy:
     ``law``: "simplified" (eq. 13, DE once a day) or "exact" (eq. 12, both axes).
     ``window``: local clock hours to track in, or None to track whenever the sun is
     above ``min_altitude``. Outside it the panel waits horizontal (CL = DE = 0).
+    ``cloud``: optional rule that lays the panel horizontal under heavy cloud.
     ``dead_band_deg``: while tracking, an axis moves only when it is off by this much.
     """
 
@@ -50,6 +52,7 @@ class Strategy:
     window: tuple[float, float] | None = None
     min_altitude: float = 5.0
     dead_band_deg: float = 0.0
+    cloud: CloudRule | None = None
     electronics: Electronics = Electronics()
 
     def __post_init__(self) -> None:
@@ -71,6 +74,7 @@ class YearConditions:
     dni: np.ndarray
     dhi: np.ndarray
     temp_c: np.ndarray
+    clear_sky_index: np.ndarray  # NaN when the sun is down or very low
     latitude: float
 
     @property
@@ -112,6 +116,7 @@ def year_conditions(weather: HourlyWeather, site: SiteConfig = SiteConfig(),
         clock=((minutes + offset) / 60.0 + site.utc_offset) % 24.0,
         hour_angle=w, declination=decl, sun=sun, dni=dni, dhi=dhi,
         temp_c=np.repeat(weather.temp_c, 60 // step_min),
+        clear_sky_index=np.repeat(weather.clear_sky_index, 60 // step_min),
         latitude=site.latitude,
     )
 
@@ -144,9 +149,13 @@ def best_fixed_tilt(year: YearConditions) -> float:
 
 def _tracking_mask(year: YearConditions, strategy: Strategy) -> np.ndarray:
     if strategy.window is None:
-        return year.altitude >= strategy.min_altitude
-    start, end = strategy.window
-    return (year.clock >= start) & (year.clock <= end) & (year.sun[:, 2] > 0.0)
+        mask = year.altitude >= strategy.min_altitude
+    else:
+        start, end = strategy.window
+        mask = (year.clock >= start) & (year.clock <= end) & (year.sun[:, 2] > 0.0)
+    if strategy.cloud is not None:
+        mask = mask & ~strategy.cloud.active(year.clear_sky_index, year.step_min)
+    return mask
 
 
 def _targets(year: YearConditions, strategy: Strategy) -> tuple[np.ndarray, np.ndarray]:
