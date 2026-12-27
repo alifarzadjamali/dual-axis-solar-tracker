@@ -19,7 +19,7 @@ import numpy as np
 from .kinematics import axis_angles_exact, panel_normal
 from .mechanics import MAIN_AXIS_TORQUE
 from .motor import move_energy
-from .policies import CloudRule
+from .policies import CloudRule, WindRule
 from .pv import PanelSpec, panel_power, plane_of_array
 from .simulation import SiteConfig
 from .solar_position import noaa_core
@@ -45,6 +45,7 @@ class Strategy:
     ``window``: local clock hours to track in, or None to track whenever the sun is
     above ``min_altitude``. Outside it the panel waits horizontal (CL = DE = 0).
     ``cloud``: optional rule that lays the panel horizontal under heavy cloud.
+    ``wind``: optional rule that stows the panel horizontal in strong wind.
     ``dead_band_deg``: while tracking, an axis moves only when it is off by this much.
     """
 
@@ -53,6 +54,7 @@ class Strategy:
     min_altitude: float = 5.0
     dead_band_deg: float = 0.0
     cloud: CloudRule | None = None
+    wind: WindRule | None = None
     electronics: Electronics = Electronics()
 
     def __post_init__(self) -> None:
@@ -75,6 +77,7 @@ class YearConditions:
     dhi: np.ndarray
     temp_c: np.ndarray
     clear_sky_index: np.ndarray  # NaN when the sun is down or very low
+    wind_ms: np.ndarray
     latitude: float
 
     @property
@@ -117,6 +120,7 @@ def year_conditions(weather: HourlyWeather, site: SiteConfig = SiteConfig(),
         hour_angle=w, declination=decl, sun=sun, dni=dni, dhi=dhi,
         temp_c=np.repeat(weather.temp_c, 60 // step_min),
         clear_sky_index=np.repeat(weather.clear_sky_index, 60 // step_min),
+        wind_ms=np.repeat(weather.wind_ms, 60 // step_min),
         latitude=site.latitude,
     )
 
@@ -127,6 +131,7 @@ class YearResult:
     motor_kwh: float
     standby_kwh: float
     moves: int
+    tracking_hours: float
     mean_error_deg: float  # beam-weighted angle between panel normal and sun
     cl: np.ndarray
     de: np.ndarray
@@ -155,6 +160,8 @@ def _tracking_mask(year: YearConditions, strategy: Strategy) -> np.ndarray:
         mask = (year.clock >= start) & (year.clock <= end) & (year.sun[:, 2] > 0.0)
     if strategy.cloud is not None:
         mask = mask & ~strategy.cloud.active(year.clear_sky_index, year.step_min)
+    if strategy.wind is not None:
+        mask = mask & ~strategy.wind.active(year.wind_ms, year.step_min)
     return mask
 
 
@@ -206,6 +213,7 @@ def run_year(year: YearConditions, strategy: Strategy = Strategy()) -> YearResul
         motor_kwh=motor_j / 3.6e6,
         standby_kwh=year.energy_kwh(standby),
         moves=moves,
+        tracking_hours=float(np.count_nonzero(tracking)) * year.step_min / 60.0,
         mean_error_deg=float(np.average(np.degrees(np.arccos(cos_error)), weights=beam)),
         cl=cl, de=de,
     )

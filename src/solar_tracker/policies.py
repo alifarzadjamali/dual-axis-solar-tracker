@@ -60,3 +60,21 @@ class CloudRule:
     def active(self, clear_sky_index: np.ndarray, step_min: int) -> np.ndarray:
         dwell = max(1, round(self.dwell_min / step_min))
         return Hysteresis(self.enter_index, self.leave_index, dwell).apply(clear_sky_index)
+
+
+@dataclass(frozen=True)
+class WindRule:
+    """Stow horizontal in strong wind, where the panel presents its edge to the wind.
+
+    Speeds are hourly means at 10 m; gusts are commonly around 1.5 times higher, so
+    the 8 m/s default corresponds to gusts near 12 m/s. The prototype's wind limit is
+    not published, so set the thresholds from the real structure before using them.
+    """
+
+    enter_ms: float = 8.0
+    leave_ms: float = 6.0
+    dwell_min: float = 60.0
+
+    def active(self, wind_ms: np.ndarray, step_min: int) -> np.ndarray:
+        dwell = max(1, round(self.dwell_min / step_min))
+        return Hysteresis(self.enter_ms, self.leave_ms, dwell).apply(wind_ms)
