@@ -146,3 +146,35 @@ class AxisDrive:
         self.energy_j += (abs(u) + self.driver_drop * (u != 0.0)) * abs(i_mean) * dt
         self.angle_deg += math.degrees(w_mean * dt) / self.worm.ratio
         self.motor_speed = w_new
+
+
+def move_energy(start_deg: float, end_deg: float, gravity_torque: float = 0.0,
+                motor: GearmotorParams = GearmotorParams(), worm: WormParams = WormParams()) -> float:
+    """Electrical energy (J) of one axis move, without stepping the PI loop.
+
+    The load is ``-gravity_torque * sin(angle)``, as in the day simulation. The PI
+    output is saturated for almost the whole move and the electromechanical time
+    constant is below 1 ms, so the motor runs at the steady speed for full supply
+    voltage. The energy is the midpoint integral of ``V I dt`` over the angle.
+    """
+    travel = end_deg - start_deg
+    if travel == 0.0:
+        return 0.0
+    direction = math.copysign(1.0, travel)
+    n = max(1, math.ceil(abs(travel)))
+    step_shaft_rad = math.radians(abs(travel) / n) * worm.ratio
+    k, r, v = motor.k, motor.resistance, motor.voltage
+    energy = 0.0
+    for i in range(n):
+        angle = start_deg + travel * (i + 0.5) / n
+        opposing = direction * gravity_torque * math.sin(math.radians(angle))
+        if opposing >= 0.0:
+            load = opposing / (worm.ratio * worm.efficiency)
+        else:
+            load = opposing * worm.backdrive_efficiency / worm.ratio
+        current = (motor.friction_torque + load) / k
+        speed = (v - r * current) / k
+        if speed <= 0.0:
+            raise ValueError(f"load of {opposing:.1f} N m stalls the motor at {angle:.1f} deg")
+        energy += v * current * step_shaft_rad / speed
+    return energy

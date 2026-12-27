@@ -39,6 +39,8 @@ select = ["E", "F", "W", "I", "B", "UP"]
 extend-immutable-calls = [
     "solar_tracker.simulation.SiteConfig",
     "solar_tracker.simulation.RunConfig",
+    "solar_tracker.motor.GearmotorParams",
+    "solar_tracker.motor.WormParams",
     "solar_tracker.pv.SkyModel",
     "solar_tracker.pv.PanelSpec",
 ]
