@@ -2,15 +2,9 @@
 
 [![Checks](https://github.com/alifarzadjamali/dual-axis-solar-tracker/actions/workflows/checks.yml/badge.svg)](https://github.com/alifarzadjamali/dual-axis-solar-tracker/actions/workflows/checks.yml)
 
-Python reconstruction of an open-loop dual-axis **polar** solar tracker: solar
-geometry, CL/DE axis kinematics, drive sizing, a self-locking worm-gear drive
-model, PI position control with encoder feedback, a full-day simulation and the
-energy comparison with a fixed panel.
+During my MSc at Shahid Beheshti University I worked on a dual-axis solar tracker. Our team built the prototype in 2016 to 2019 and published the measurements in 2023. Here I reconstructed the method in Python so I could compare tracking strategies over a year of weather. The original lab code and CAD files aren't included.
 
-Laboratory prototype built at Shahid Beheshti University (MSc research,
-2016–2019), published in 2023. This repository reconstructs the published method
-in Python for study and simulation. The original laboratory code and CAD files
-are not included.
+For a quick look, start with the [measurements from the prototype](#published-experimental-results), then the [year-long comparison](#tracking-strategies-over-a-year-of-weather). The simulation accounts for the energy the motors use.
 
 > Gitifar S., Mirjalili A. S., Jamali A., Pirvalizadeh S., Fakhari V.
 > *Experimental evaluation of the open-loop control method for a dual-axis solar tracker.*
@@ -20,7 +14,7 @@ are not included.
 The paper is in Persian. [`docs/paper_summary.md`](docs/paper_summary.md) is an
 English summary with every table transcribed and page references.
 
-## What it shows
+## Engineering calculations
 
 - **Solar geometry and kinematics:** the paper's equations checked against the NOAA algorithm and pvlib, with exact and simplified axis laws.
 - **Mechanical design checks:** drive torque and power, shaft stress and worm self-locking, recomputed next to the published values.
@@ -264,16 +258,6 @@ positive CL angle in the morning. The code uses `θ_CL = −ω` in the eq. 11 fr
 so that both describe the same physical motion. Eq. 8 is also kept exactly as
 printed, with a test showing where its arcsine saturates (sun north of the
 east–west line on summer mornings); the vector form uses `atan2` instead.
-
-## Planned
-
-Reserved for material from the original project:
-
-- SolidWorks CAD files and FEA screenshots
-- Photos and video of the physical prototype
-- Simulink model of the control loops
-- Logged experimental data, if found
-- Hybrid closed-loop sensing (LDR or camera) extension
 
 ## Credits and licence
 
