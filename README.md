@@ -27,12 +27,16 @@ Waiting cut motor starts by **86%** for a difference of just **0.01 kWh** over t
 
 I calculated the sun's position from the site and time, then converted it into a target angle for each axis. A PI controller used encoder readings to move each motor to its target. In Python I could give every strategy the same weather and count motor starts, panel output, and the energy consumed by the motors and controller. The [engineering notes](docs/engineering-notes.md) cover the equations, drive sizing, control response and assumptions.
 
-To rerun the annual comparison from the repository root:
+## Run the annual comparison
+
+With [uv](https://docs.astral.sh/uv/) installed, run these commands from the repository root. The Tehran weather data is included.
 
 ```bash
 uv sync
 uv run python scripts/run_annual.py
 ```
+
+Open [annual_strategies.json](results/annual_strategies.json) after the run to compare net energy and motor starts across all seven strategies.
 
 ## What I'd still want to measure
 
